@@ -1,0 +1,394 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Osaka Rainy Entertainment Map</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+:root {
+  --blue:#60a5fa;
+  --cyan:#22d3ee;
+  --violet:#a78bfa;
+  --pink:#fb7185;
+  --orange:#f97316;
+  --green:#34d399;
+  --panel:rgba(255,255,255,.94);
+  --line:rgba(255,255,255,.18);
+}
+*{box-sizing:border-box}
+body{
+  margin:0;
+  font-family:-apple-system,BlinkMacSystemFont,"Inter","Segoe UI",sans-serif;
+  color:white;
+  background:
+    radial-gradient(circle at 8% 8%,rgba(96,165,250,.30),transparent 30%),
+    radial-gradient(circle at 90% 10%,rgba(34,211,238,.24),transparent 32%),
+    radial-gradient(circle at 72% 92%,rgba(167,139,250,.22),transparent 28%),
+    linear-gradient(135deg,#07111f,#111827 48%,#17142b);
+}
+.hero{
+  padding:24px 18px 16px;
+  border-bottom:1px solid var(--line);
+}
+.eyebrow{
+  letter-spacing:.16em;
+  text-transform:uppercase;
+  color:rgba(255,255,255,.64);
+  font-size:11px;
+  margin-bottom:8px;
+}
+h1{
+  margin:0;
+  font-size:clamp(26px,6vw,46px);
+  line-height:1.05;
+  font-weight:880;
+}
+.lead{
+  margin:10px 0 16px;
+  max-width:900px;
+  color:rgba(255,255,255,.78);
+  line-height:1.55;
+  font-size:14px;
+}
+.toolbar{
+  display:flex;
+  gap:8px;
+  flex-wrap:wrap;
+}
+button{
+  border:1px solid rgba(255,255,255,.28);
+  color:white;
+  background:rgba(255,255,255,.09);
+  padding:10px 13px;
+  border-radius:999px;
+  font-weight:800;
+  font-size:13px;
+  cursor:pointer;
+  backdrop-filter:blur(12px);
+}
+button.active{
+  background:white;
+  color:#111827;
+  border-color:white;
+}
+.layout{
+  display:grid;
+  grid-template-columns:minmax(0,1.45fr) minmax(330px,.75fr);
+  gap:14px;
+  padding:14px;
+}
+#map{
+  min-height:68vh;
+  height:calc(100vh - 205px);
+  border-radius:24px;
+  overflow:hidden;
+  border:1px solid var(--line);
+  box-shadow:0 24px 70px rgba(0,0,0,.38);
+}
+.side{
+  display:flex;
+  flex-direction:column;
+  gap:12px;
+  max-height:calc(100vh - 205px);
+  overflow:auto;
+  padding-right:2px;
+}
+.recommend{
+  background:linear-gradient(135deg,rgba(255,255,255,.18),rgba(255,255,255,.08));
+  border:1px solid var(--line);
+  border-radius:24px;
+  padding:16px;
+  backdrop-filter:blur(20px);
+}
+.recommend h2{
+  margin:0 0 6px;
+  font-size:17px;
+}
+.recommend .meta{
+  display:flex;
+  gap:8px;
+  flex-wrap:wrap;
+  margin:9px 0 10px;
+}
+.pill{
+  background:rgba(255,255,255,.12);
+  border:1px solid rgba(255,255,255,.16);
+  padding:7px 9px;
+  border-radius:999px;
+  font-size:12px;
+  font-weight:800;
+}
+.recommend p{
+  margin:0;
+  color:rgba(255,255,255,.76);
+  font-size:13px;
+  line-height:1.55;
+}
+.route{
+  margin-top:10px;
+  display:grid;
+  gap:8px;
+}
+.route div{
+  background:rgba(255,255,255,.09);
+  border:1px solid rgba(255,255,255,.13);
+  border-radius:14px;
+  padding:9px 10px;
+  font-size:13px;
+  line-height:1.45;
+}
+.cards{display:grid;gap:10px}
+.card{
+  background:var(--panel);
+  color:#111827;
+  border-radius:20px;
+  padding:14px;
+  box-shadow:0 12px 32px rgba(0,0,0,.18);
+  border:1px solid rgba(255,255,255,.2);
+}
+.topline{
+  display:flex;
+  justify-content:space-between;
+  gap:10px;
+  align-items:flex-start;
+}
+.card h3{margin:0;font-size:16px}
+.tag{
+  flex:0 0 auto;
+  font-size:11px;
+  font-weight:850;
+  padding:5px 8px;
+  border-radius:999px;
+  color:white;
+  background:linear-gradient(135deg,#60a5fa,#a78bfa);
+}
+.desc{
+  margin:8px 0 10px;
+  color:#374151;
+  line-height:1.5;
+  font-size:13px;
+}
+.mini{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:8px;
+  margin-bottom:10px;
+}
+.mini div{
+  background:#f3f4f6;
+  padding:8px;
+  border-radius:12px;
+  font-size:12px;
+  color:#374151;
+}
+.mini b{
+  display:block;
+  color:#111827;
+  margin-bottom:2px;
+  font-size:11px;
+  text-transform:uppercase;
+  letter-spacing:.04em;
+}
+.tip{
+  font-size:12.5px;
+  line-height:1.5;
+  color:#4b5563;
+  border-left:3px solid #93c5fd;
+  padding-left:9px;
+  margin-bottom:10px;
+}
+.card a{
+  display:inline-flex;
+  text-decoration:none;
+  color:#111827;
+  background:#dbeafe;
+  padding:8px 10px;
+  border-radius:999px;
+  font-weight:850;
+  font-size:12px;
+}
+.leaflet-popup-content-wrapper{border-radius:18px}
+.popup-title{font-weight:850;font-size:15px}
+.popup-meta{color:#4b5563;line-height:1.5;margin-top:6px}
+.popup-link{display:inline-block;margin-top:8px;color:#2563eb;font-weight:750}
+@media(max-width:880px){
+  .layout{grid-template-columns:1fr;padding:10px}
+  #map{height:58vh;min-height:440px;border-radius:20px}
+  .side{max-height:none;overflow:visible}
+  .hero{padding:18px 14px 12px}
+}
+</style>
+</head>
+<body>
+<section class="hero">
+  <div class="eyebrow">Osaka Rainy Entertainment Map</div>
+  <h1>Indoor Entertainment Routes<br>for Rainy Days</h1>
+  <p class="lead">A stylish English map for rainy-day entertainment in Osaka. Switch between indoor sports, anime and games, museums, shopping entertainment, and creative hands-on experiences.</p>
+  <div class="toolbar" id="toolbar">
+    <button class="active" data-plan="all">All Plans</button>
+    <button data-plan="plan1">Indoor Sports</button>
+    <button data-plan="plan2">Anime & Games</button>
+    <button data-plan="plan3">Museum Tour</button>
+    <button data-plan="plan4">Shopping Fun</button>
+    <button data-plan="plan5">Creative Experience</button>
+  </div>
+</section>
+<main class="layout">
+  <div id="map"></div>
+  <aside class="side">
+    <section class="recommend">
+      <h2 id="recTitle">All Rainy Entertainment Plans</h2>
+      <div class="meta">
+        <span class="pill" id="recTime">5 plans</span>
+        <span class="pill" id="recBudget">Choose by mood</span>
+      </div>
+      <p id="recText">Use the full map to compare rainy-day entertainment styles: EXPOCITY for active indoor fun, Namba and Nipponbashi for anime and games, Nakanoshima and Tenma for museums, Umeda for shopping entertainment, and Ikeda/Suita for creative experiences.</p>
+      <div class="route" id="routeBox"></div>
+    </section>
+    <section class="cards" id="cards"></section>
+  </aside>
+</main>
+<script>
+const plans = [{"id": "plan1", "title": "Rainy Entertainment Plan 1", "subtitle": "Indoor Sports", "total_time": "Approx. 6–7 hours", "total_budget": "Approx. ¥6,500–¥7,000", "mood": "Active, playful, indoor, high-energy", "how": "Spend an energetic rainy day at EXPOCITY: start with physical indoor activities, cool down with NIFREL, then finish with shopping and cafés in the mall.", "spots": [{"name": "VS PARK LaLaport EXPOCITY", "lat": 34.805033, "lng": 135.532871, "vibe": "An indoor activity facility where you can move your body and enjoy modern, playful sports-style attractions.", "time": "Approx. 3 hours", "budget": "Approx. ¥3,000", "tip": "Wear comfortable clothes and shoes. This is the most active stop, so place it early in the plan.", "google": "VS PARK LaLaport EXPOCITY Osaka"}, {"name": "NIFREL", "lat": 34.805219, "lng": 135.531725, "vibe": "An experiential museum that blends aquarium, zoo, and art elements into one creative indoor space.", "time": "Approx. 2 hours", "budget": "Approx. ¥2,200", "tip": "Use this after VS PARK for a softer, more atmospheric experience.", "google": "NIFREL Osaka EXPOCITY"}, {"name": "EXPOCITY", "lat": 34.805642, "lng": 135.532795, "vibe": "A large shopping and entertainment complex where you can relax with shops, cafés, and casual dining.", "time": "Approx. 2 hours", "budget": "Approx. ¥1,500+", "tip": "End here for food, shopping, and a flexible break before heading back.", "google": "EXPOCITY Osaka"}]}, {"id": "plan2", "title": "Rainy Entertainment Plan 2", "subtitle": "Anime & Games", "total_time": "Approx. 6 hours", "total_budget": "Approx. ¥4,000", "mood": "Anime, games, arcade, subculture", "how": "This plan is for people who like Japanese pop culture. Browse anime and figure shops, then move into bowling, arcade games, and amusement-style entertainment around Namba.", "spots": [{"name": "Den Den Town", "lat": 34.660742, "lng": 135.505248, "vibe": "A must-visit area for anime, games, figures, electronics, and Japanese subculture shopping.", "time": "Approx. 2 hours", "budget": "Free; shopping separate", "tip": "Make a wish list before going. It is easy to spend more time and money than planned.", "google": "Den Den Town Osaka"}, {"name": "Round One Stadium Sennichimae", "lat": 34.666926, "lng": 135.503057, "vibe": "A large amusement facility where you can enjoy bowling, arcade games, and indoor sports-style activities.", "time": "Approx. 3 hours", "budget": "Approx. ¥3,000", "tip": "Use this as the main active entertainment stop after browsing Den Den Town.", "google": "Round One Stadium Sennichimae Osaka"}, {"name": "GiGO Namba", "lat": 34.664648, "lng": 135.501701, "vibe": "A classic Japanese arcade experience with crane games, rhythm games, and bright game-center energy.", "time": "Approx. 1 hour", "budget": "Approx. ¥1,000", "tip": "Good as a final short stop. Set a small budget before playing crane games.", "google": "GiGO Namba Osaka"}]}, {"id": "plan3", "title": "Rainy Entertainment Plan 3", "subtitle": "Museum Tour", "total_time": "Approx. 6 hours", "total_budget": "Approx. ¥1,430", "mood": "Educational, artistic, calm, indoor", "how": "A low-cost, indoor museum route for a rainy day. It mixes science, contemporary art, and recreated Edo-period Osaka streets.", "spots": [{"name": "Osaka Science Museum", "lat": 34.691463, "lng": 135.489992, "vibe": "An interactive museum where you can experience and learn about science through hands-on exhibits.", "time": "Approx. 2 hours", "budget": "Approx. ¥400", "tip": "Check the planetarium schedule if you want to add a more memorable experience.", "google": "Osaka Science Museum"}, {"name": "The National Museum of Art, Osaka", "lat": 34.69132, "lng": 135.490347, "vibe": "A museum where you can enjoy contemporary art from Japan and abroad in an underground architectural space.", "time": "Approx. 2 hours", "budget": "Approx. ¥430 for the collection exhibition", "tip": "Pair it with the Science Museum because they are very close to each other.", "google": "The National Museum of Art Osaka"}, {"name": "Osaka Museum of Housing and Living", "lat": 34.710403, "lng": 135.511609, "vibe": "A popular museum where you can experience a recreated Edo-period Osaka townscape.", "time": "Approx. 2 hours", "budget": "Approx. ¥600", "tip": "This gives the route a more immersive ending after science and art.", "google": "Osaka Museum of Housing and Living"}]}, {"id": "plan4", "title": "Rainy Entertainment Plan 4", "subtitle": "Shopping & Entertainment", "total_time": "Approx. 5–6 hours", "total_budget": "Approx. ¥800+; shopping separate", "mood": "Station-connected, stylish, shopping, casual fun", "how": "Stay around Umeda and connect shopping, cafés, restaurants, and the HEP FIVE Ferris wheel. This is the easiest rainy-day entertainment plan with minimal outdoor movement.", "spots": [{"name": "Grand Front Osaka", "lat": 34.705513, "lng": 135.495722, "vibe": "A stylish complex where you can enjoy shopping, food, cafés, events, and modern urban entertainment.", "time": "Approx. 2 hours", "budget": "Free; shopping separate", "tip": "Start here for a polished, comfortable rainy-day atmosphere.", "google": "Grand Front Osaka"}, {"name": "LUCUA Osaka", "lat": 34.702485, "lng": 135.495951, "vibe": "A large shopping complex with popular brands, cafés, restaurants, and station-connected convenience.", "time": "Approx. 2 hours", "budget": "Free; shopping separate", "tip": "Use it as the main shopping and café stop because it is directly connected to Osaka Station.", "google": "LUCUA Osaka"}, {"name": "HEP FIVE", "lat": 34.704392, "lng": 135.499552, "vibe": "A youth-oriented shopping mall famous for its red Ferris wheel in the middle of Umeda.", "time": "Approx. 1.5 hours", "budget": "Approx. ¥800 for the Ferris wheel", "tip": "Finish with the Ferris wheel for a fun and photogenic ending.", "google": "HEP FIVE Osaka"}]}, {"id": "plan5", "title": "Rainy Entertainment Plan 5", "subtitle": "Creative Experience", "total_time": "Approx. 5–6 hours", "total_budget": "Approx. ¥2,000–¥3,000", "mood": "Hands-on, creative, casual learning, relaxed", "how": "Choose this route when you want more than passive sightseeing. Make your own Cup Noodles, learn about beer production, then relax at EXPOCITY.", "spots": [{"name": "Cup Noodles Museum Osaka Ikeda", "lat": 34.819778, "lng": 135.425419, "vibe": "A hands-on museum where you can create your own original Cup Noodles and learn about instant noodle history.", "time": "Approx. 2 hours", "budget": "Approx. ¥500", "tip": "The custom Cup Noodles activity is the highlight. Go early if you want a smoother experience.", "google": "Cup Noodles Museum Osaka Ikeda"}, {"name": "Asahi Beer Museum", "lat": 34.758521, "lng": 135.529193, "vibe": "An experiential facility where you can learn about beer history, production, and the brewing process.", "time": "Approx. 1.5 hours", "budget": "Free–Approx. ¥1,000", "tip": "Check availability and age restrictions before visiting. This works best for adults or groups interested in production culture.", "google": "Asahi Beer Museum Osaka"}, {"name": "EXPOCITY", "lat": 34.805642, "lng": 135.532795, "vibe": "A large shopping and café complex where you can wind down after hands-on experiences.", "time": "Approx. 2 hours", "budget": "Approx. ¥1,500+", "tip": "Use this as the flexible ending for food, shopping, or a relaxed café stop.", "google": "EXPOCITY Osaka"}]}];
+const allSpots = [{"name": "VS PARK LaLaport EXPOCITY", "lat": 34.805033, "lng": 135.532871, "vibe": "An indoor activity facility where you can move your body and enjoy modern, playful sports-style attractions.", "time": "Approx. 3 hours", "budget": "Approx. ¥3,000", "tip": "Wear comfortable clothes and shoes. This is the most active stop, so place it early in the plan.", "google": "VS PARK LaLaport EXPOCITY Osaka", "plans": ["plan1"]}, {"name": "NIFREL", "lat": 34.805219, "lng": 135.531725, "vibe": "An experiential museum that blends aquarium, zoo, and art elements into one creative indoor space.", "time": "Approx. 2 hours", "budget": "Approx. ¥2,200", "tip": "Use this after VS PARK for a softer, more atmospheric experience.", "google": "NIFREL Osaka EXPOCITY", "plans": ["plan1"]}, {"name": "EXPOCITY", "lat": 34.805642, "lng": 135.532795, "vibe": "A large shopping and entertainment complex where you can relax with shops, cafés, and casual dining.", "time": "Approx. 2 hours", "budget": "Approx. ¥1,500+", "tip": "End here for food, shopping, and a flexible break before heading back.", "google": "EXPOCITY Osaka", "plans": ["plan1", "plan5"]}, {"name": "Den Den Town", "lat": 34.660742, "lng": 135.505248, "vibe": "A must-visit area for anime, games, figures, electronics, and Japanese subculture shopping.", "time": "Approx. 2 hours", "budget": "Free; shopping separate", "tip": "Make a wish list before going. It is easy to spend more time and money than planned.", "google": "Den Den Town Osaka", "plans": ["plan2"]}, {"name": "Round One Stadium Sennichimae", "lat": 34.666926, "lng": 135.503057, "vibe": "A large amusement facility where you can enjoy bowling, arcade games, and indoor sports-style activities.", "time": "Approx. 3 hours", "budget": "Approx. ¥3,000", "tip": "Use this as the main active entertainment stop after browsing Den Den Town.", "google": "Round One Stadium Sennichimae Osaka", "plans": ["plan2"]}, {"name": "GiGO Namba", "lat": 34.664648, "lng": 135.501701, "vibe": "A classic Japanese arcade experience with crane games, rhythm games, and bright game-center energy.", "time": "Approx. 1 hour", "budget": "Approx. ¥1,000", "tip": "Good as a final short stop. Set a small budget before playing crane games.", "google": "GiGO Namba Osaka", "plans": ["plan2"]}, {"name": "Osaka Science Museum", "lat": 34.691463, "lng": 135.489992, "vibe": "An interactive museum where you can experience and learn about science through hands-on exhibits.", "time": "Approx. 2 hours", "budget": "Approx. ¥400", "tip": "Check the planetarium schedule if you want to add a more memorable experience.", "google": "Osaka Science Museum", "plans": ["plan3"]}, {"name": "The National Museum of Art, Osaka", "lat": 34.69132, "lng": 135.490347, "vibe": "A museum where you can enjoy contemporary art from Japan and abroad in an underground architectural space.", "time": "Approx. 2 hours", "budget": "Approx. ¥430 for the collection exhibition", "tip": "Pair it with the Science Museum because they are very close to each other.", "google": "The National Museum of Art Osaka", "plans": ["plan3"]}, {"name": "Osaka Museum of Housing and Living", "lat": 34.710403, "lng": 135.511609, "vibe": "A popular museum where you can experience a recreated Edo-period Osaka townscape.", "time": "Approx. 2 hours", "budget": "Approx. ¥600", "tip": "This gives the route a more immersive ending after science and art.", "google": "Osaka Museum of Housing and Living", "plans": ["plan3"]}, {"name": "Grand Front Osaka", "lat": 34.705513, "lng": 135.495722, "vibe": "A stylish complex where you can enjoy shopping, food, cafés, events, and modern urban entertainment.", "time": "Approx. 2 hours", "budget": "Free; shopping separate", "tip": "Start here for a polished, comfortable rainy-day atmosphere.", "google": "Grand Front Osaka", "plans": ["plan4"]}, {"name": "LUCUA Osaka", "lat": 34.702485, "lng": 135.495951, "vibe": "A large shopping complex with popular brands, cafés, restaurants, and station-connected convenience.", "time": "Approx. 2 hours", "budget": "Free; shopping separate", "tip": "Use it as the main shopping and café stop because it is directly connected to Osaka Station.", "google": "LUCUA Osaka", "plans": ["plan4"]}, {"name": "HEP FIVE", "lat": 34.704392, "lng": 135.499552, "vibe": "A youth-oriented shopping mall famous for its red Ferris wheel in the middle of Umeda.", "time": "Approx. 1.5 hours", "budget": "Approx. ¥800 for the Ferris wheel", "tip": "Finish with the Ferris wheel for a fun and photogenic ending.", "google": "HEP FIVE Osaka", "plans": ["plan4"]}, {"name": "Cup Noodles Museum Osaka Ikeda", "lat": 34.819778, "lng": 135.425419, "vibe": "A hands-on museum where you can create your own original Cup Noodles and learn about instant noodle history.", "time": "Approx. 2 hours", "budget": "Approx. ¥500", "tip": "The custom Cup Noodles activity is the highlight. Go early if you want a smoother experience.", "google": "Cup Noodles Museum Osaka Ikeda", "plans": ["plan5"]}, {"name": "Asahi Beer Museum", "lat": 34.758521, "lng": 135.529193, "vibe": "An experiential facility where you can learn about beer history, production, and the brewing process.", "time": "Approx. 1.5 hours", "budget": "Free–Approx. ¥1,000", "tip": "Check availability and age restrictions before visiting. This works best for adults or groups interested in production culture.", "google": "Asahi Beer Museum Osaka", "plans": ["plan5"]}];
+let currentPlan = "all";
+let markers = [];
+const colors = {
+  plan1:"#60a5fa",
+  plan2:"#fb7185",
+  plan3:"#a78bfa",
+  plan4:"#22d3ee",
+  plan5:"#34d399",
+  all:"#ffffff"
+};
+const map = L.map('map', {scrollWheelZoom:true});
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  maxZoom:19,
+  attribution:'&copy; OpenStreetMap contributors'
+}).addTo(map);
+
+function selectedPlanObj() {
+  return plans.find(p => p.id === currentPlan);
+}
+function visibleSpots() {
+  if (currentPlan === "all") return allSpots;
+  const p = selectedPlanObj();
+  return p ? p.spots.map(s => { return {...s, plans:[p.id]} }) : allSpots;
+}
+function colorFor(s) {
+  if (currentPlan !== "all") return colors[currentPlan];
+  return colors[s.plans?.[0]] || "#60a5fa";
+}
+function iconFor(s, index) {
+  const color = colorFor(s);
+  return L.divIcon({
+    className:'',
+    html:`<div style="
+      width:28px;height:28px;border-radius:50%;
+      background:${color};
+      color:#111827;
+      border:3px solid white;
+      display:flex;align-items:center;justify-content:center;
+      font-size:12px;font-weight:900;
+      box-shadow:0 4px 16px rgba(0,0,0,.45);
+    ">${index+1}</div>`,
+    iconSize:[28,28],
+    iconAnchor:[14,14]
+  });
+}
+function renderMap() {
+  markers.forEach(m => map.removeLayer(m));
+  markers = [];
+  const bounds = [];
+  visibleSpots().forEach((s, i) => {
+    bounds.push([s.lat, s.lng]);
+    const google = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(s.google)}`;
+    const marker = L.marker([s.lat, s.lng], {icon: iconFor(s, i)})
+      .addTo(map)
+      .bindPopup(`
+        <div class="popup-title">${s.name}</div>
+        <div class="popup-meta">
+          ${s.vibe}<br><br>
+          Time: ${s.time}<br>
+          Budget: ${s.budget}<br>
+          <span style="display:block;margin-top:6px;"><b>Fun tip:</b> ${s.tip}</span>
+        </div>
+        <a class="popup-link" href="${google}" target="_blank">Open in Google Maps</a>
+      `);
+    markers.push(marker);
+  });
+  if (bounds.length) map.fitBounds(bounds, {padding:[36,36]});
+}
+function renderCards() {
+  const cards = document.getElementById("cards");
+  cards.innerHTML = "";
+  visibleSpots().forEach((s, i) => {
+    const google = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(s.google)}`;
+    const card = document.createElement("article");
+    card.className = "card";
+    card.innerHTML = `
+      <div class="topline">
+        <h3>${i+1}. ${s.name}</h3>
+        <span class="tag">Indoor Fun</span>
+      </div>
+      <p class="desc">${s.vibe}</p>
+      <div class="mini">
+        <div><b>Time</b>${s.time}</div>
+        <div><b>Budget</b>${s.budget}</div>
+      </div>
+      <div class="tip"><b>How to enjoy:</b> ${s.tip}</div>
+      <a href="${google}" target="_blank">Open in Google Maps</a>
+    `;
+    cards.appendChild(card);
+  });
+}
+function renderRecommendation() {
+  const title = document.getElementById("recTitle");
+  const time = document.getElementById("recTime");
+  const budget = document.getElementById("recBudget");
+  const text = document.getElementById("recText");
+  const routeBox = document.getElementById("routeBox");
+  routeBox.innerHTML = "";
+
+  if (currentPlan === "all") {
+    title.textContent = "All Rainy Entertainment Plans";
+    time.textContent = "5 plans";
+    budget.textContent = "Choose by mood";
+    text.textContent = "Use the full map to compare rainy-day entertainment styles: EXPOCITY for active indoor fun, Namba and Nipponbashi for anime and games, Nakanoshima and Tenma for museums, Umeda for shopping entertainment, and Ikeda/Suita for creative experiences.";
+    plans.forEach(p => {
+      const div = document.createElement("div");
+      div.textContent = `${p.title}: ${p.subtitle} / ${p.total_time} / ${p.total_budget}`;
+      routeBox.appendChild(div);
+    });
+  } else {
+    const p = selectedPlanObj();
+    title.textContent = `${p.title}: ${p.subtitle}`;
+    time.textContent = p.total_time;
+    budget.textContent = p.total_budget;
+    text.textContent = `${p.mood}. ${p.how}`;
+    p.spots.forEach((s, i) => {
+      const div = document.createElement("div");
+      div.textContent = `${i+1}. ${s.name} → ${s.time} / ${s.budget}`;
+      routeBox.appendChild(div);
+    });
+  }
+}
+function renderAll() {
+  renderMap();
+  renderCards();
+  renderRecommendation();
+}
+document.querySelectorAll("button[data-plan]").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll("button[data-plan]").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    currentPlan = btn.dataset.plan;
+    renderAll();
+  });
+});
+renderAll();
+</script>
+</body>
+</html>
